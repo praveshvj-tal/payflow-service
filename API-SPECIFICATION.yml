@@ -1,0 +1,189 @@
+openapi: 3.0.3
+info:
+  title: PayFlow Service API
+  version: 0.0.1
+servers:
+  - url: http://localhost:8080
+paths:
+  /api/auth/login:
+    post:
+      summary: Login and obtain JWT access token
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [username, password]
+              properties:
+                username: { type: string }
+                password: { type: string }
+      responses:
+        '200':
+          description: JWT token
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  tokenType: { type: string }
+                  accessToken: { type: string }
+                  expiresInSeconds: { type: integer }
+        '401': { description: Unauthorized }
+
+  /api/payments/purchase:
+    post:
+      security: [{ bearerAuth: [] }]
+      summary: Purchase (authorize + capture)
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/PurchaseRequest'
+      responses:
+        '200':
+          description: Payment response
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PaymentResponse'
+
+  /api/payments/authorize:
+    post:
+      security: [{ bearerAuth: [] }]
+      summary: Authorize (hold funds)
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/AuthorizeRequest'
+      responses:
+        '200':
+          description: Payment response
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PaymentResponse'
+
+  /api/payments/capture:
+    post:
+      security: [{ bearerAuth: [] }]
+      summary: Capture a previously authorized payment
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/CaptureRequest'
+      responses:
+        '200':
+          description: Payment response
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PaymentResponse'
+
+  /api/payments/cancel:
+    post:
+      security: [{ bearerAuth: [] }]
+      summary: Cancel (void) authorization before capture
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/CancelRequest'
+      responses:
+        '200':
+          description: Payment response
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PaymentResponse'
+
+  /api/payments/refund:
+    post:
+      security: [{ bearerAuth: [] }]
+      summary: Refund a captured transaction (full or partial)
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/RefundRequest'
+      responses:
+        '200':
+          description: Refund response
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PaymentResponse'
+
+components:
+  securitySchemes:
+    bearerAuth:
+      type: http
+      scheme: bearer
+      bearerFormat: JWT
+
+  schemas:
+    CardDetails:
+      type: object
+      required: [cardNumber, expirationDate, cardCode]
+      properties:
+        cardNumber: { type: string }
+        expirationDate: { type: string, description: 'YYYY-MM or YYYY-MM for sandbox cards' }
+        cardCode: { type: string }
+
+    PurchaseRequest:
+      type: object
+      required: [amount, currency, card]
+      properties:
+        amount: { type: number }
+        currency: { type: string, minLength: 3, maxLength: 3 }
+        card:
+          $ref: '#/components/schemas/CardDetails'
+
+    AuthorizeRequest:
+      type: object
+      required: [amount, currency, card]
+      properties:
+        amount: { type: number }
+        currency: { type: string, minLength: 3, maxLength: 3 }
+        card:
+          $ref: '#/components/schemas/CardDetails'
+
+    CaptureRequest:
+      type: object
+      required: [orderId, amount]
+      properties:
+        orderId: { type: string }
+        amount: { type: number }
+
+    CancelRequest:
+      type: object
+      required: [orderId]
+      properties:
+        orderId: { type: string }
+
+    RefundRequest:
+      type: object
+      required: [orderId, amount, card]
+      properties:
+        orderId: { type: string }
+        amount: { type: number }
+        card:
+          $ref: '#/components/schemas/CardDetails'
+
+    PaymentResponse:
+      type: object
+      properties:
+        orderId: { type: string }
+        orderStatus: { type: string }
+        transactionId: { type: string }
+        transactionType: { type: string }
+        transactionStatus: { type: string }
+        amount: { type: number }
+
